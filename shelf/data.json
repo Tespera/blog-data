@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-04T04:15:41+08:00",
+ "updated_at": "2026-12-04T17:45:05+08:00",
  "source": "https://www.douban.com/people/162368243/",
  "items": [
   {
@@ -52,8 +52,8 @@
    "pages": [
     402
    ],
-   "binding": "平装",
-   "height_cm": 23.0
+   "height_cm": 23.0,
+   "binding": "平装"
   },
   {
    "id": "36104107",
@@ -77,9 +77,10 @@
    "ink": "#1d1d1f",
    "isbn": "9787572608582",
    "pages": [
-    224
+    216
    ],
-   "binding": "平装"
+   "binding": "平装",
+   "height_cm": 19.0
   },
   {
    "id": "33440205",
@@ -3061,7 +3062,7 @@
    "my_rating": 3,
    "my_comment": "",
    "my_tags": [],
-   "douban_rating": 4.7,
+   "douban_rating": 4.8,
    "url": "https://movie.douban.com/subject/35391267/",
    "cover": "covers/movie-35391267.webp",
    "cover_w": 540,
