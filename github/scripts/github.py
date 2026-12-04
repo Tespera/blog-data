@@ -82,8 +82,13 @@ def count(q): return gh('-X', 'GET', 'search/commits', '-f', f'q={q}', '-f', 'pe
 ai = {'Claude': count(f'author:{USER} "Co-Authored-By: Claude" {NOT_AUTO}'), 'Codex': count(f'author:{USER} "Co-Authored-By: Codex" {NOT_AUTO}')}
 total_commits = count(f'author:{USER} {NOT_AUTO}'); auto_commits = count(f'author:{USER}') - total_commits
 
-stars = gh('repos/Gridea-Pro/gridea-pro/stargazers?per_page=100', '-H', 'Accept: application/vnd.github.star+json', paginate=True)
-star_days = collections.Counter(s['starred_at'][:10] for s in stars)
+# Star 时间走 GraphQL：REST 的 stargazers 接口不让 Actions 自带的令牌读别人的仓库（403 Resource not accessible by integration）
+star_days, after = collections.Counter(), ''
+while True:
+    sg = gql(f'{{repository(owner:"Gridea-Pro",name:"gridea-pro"){{stargazers(first:100{after}){{pageInfo{{hasNextPage endCursor}} edges{{starredAt}}}}}}}}')['repository']['stargazers']
+    star_days.update(e['starredAt'][:10] for e in sg['edges'])
+    if not sg['pageInfo']['hasNextPage']: break
+    after = f',after:"{sg["pageInfo"]["endCursor"]}"'
 run, curve = 0, []
 for d in sorted(star_days):
     run += star_days[d]; curve.append([d, run])
