@@ -4,7 +4,7 @@
 不分输入 / 输出 / 缓存，算不出费用（缓存读取比输入便宜 10–40 倍，混在一起会差出数量级）。
 费用按 Anthropic 官方 API 价目折算（订阅制实际不按这个付费，页面上写“折合 API 价”）。
 同一条回复在流式写入时会记多行，按 message.id + requestId 去重（和 ccusage 一致）。
-对话记录只在本机，所以由本机 launchd 每天跑 ai/scripts/sync.sh：生成后推到本仓库，关于页读取。"""
+对话记录只在本机，所以由本机 launchd 每天跑 ai/bin/AI Bill Sync：生成后推到本仓库，关于页读取。"""
 import json, glob, os, collections, datetime as dt
 
 HERE = os.path.dirname(os.path.abspath(__file__)); D = os.path.join(HERE, '..')

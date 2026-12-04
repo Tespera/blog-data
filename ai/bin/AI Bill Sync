@@ -1,5 +1,6 @@
 #!/bin/zsh
-# 本机每天跑一次（launchd）：生成 AI 账单，有变化就提交并推送。
+# AI 账单同步：生成关于页“AI 账单”的数据 ai/tokens.json，有变化就提交并推送。
+# 本机 launchd 每天跑一次（com.eric.blog-data-ai），直接执行本文件，系统后台项目里显示的就是这个文件名。
 # 失败时以非零状态退出，输出写在 launchd 配置的日志里。
 set -euo pipefail
 cd "${0:A:h}/../.."
