@@ -8,7 +8,7 @@
 - 和 AI 合写：提交信息里带 Co-Authored-By: Claude / Codex 的提交数
 - Gridea Pro 的 Star 增长：每个 Star 的时间
 - 各项目的 Star / Fork 数（关于页“项目”卡片用）"""
-import json, os, subprocess, time, collections, datetime as dt
+import json, os, sys, subprocess, time, collections, datetime as dt
 
 HERE = os.path.dirname(os.path.abspath(__file__)); D = os.path.join(HERE, '..')
 USER = 'Tespera'
@@ -21,7 +21,7 @@ def gh(*a, paginate=False):
         r = subprocess.run(['gh', 'api', *(['--paginate', '--slurp'] if paginate else []), *a], capture_output=True, text=True, timeout=120)
         if r.returncode == 0: break
         msg = (r.stdout + r.stderr).strip()[:300]
-        print(f'gh api 失败（第 {attempt + 1} 次）：{msg}', flush=True)
+        print(f'gh api 失败（第 {attempt + 1} 次）：{a}\n{msg}', file=sys.stderr, flush=True)   # 走 stderr：工作流把 stdout 丢掉了
         if attempt == 3: r.check_returncode()
         time.sleep(65)
     out = r.stdout
