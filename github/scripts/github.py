@@ -6,7 +6,7 @@
 - 语言：自己名下原创仓库 + Gridea Pro 组织仓库，按代码字节数
 - 写代码的时间：最近 1000 次提交的作者时间（按提交里记录的时区），星期 × 小时
 - 和 AI 合写：提交信息里带 Co-Authored-By: Claude / Codex 的提交数
-- Gridea Pro 的 Star 增长：每个 Star 的时间
+- Gridea Pro 的 Star 增长：每天的累计数（在上次的曲线上增量更新，见下文）
 - 各项目的 Star / Fork 数（关于页“项目”卡片用）"""
 import json, os, sys, subprocess, time, collections, datetime as dt
 
@@ -82,16 +82,21 @@ def count(q): return gh('-X', 'GET', 'search/commits', '-f', f'q={q}', '-f', 'pe
 ai = {'Claude': count(f'author:{USER} "Co-Authored-By: Claude" {NOT_AUTO}'), 'Codex': count(f'author:{USER} "Co-Authored-By: Codex" {NOT_AUTO}')}
 total_commits = count(f'author:{USER} {NOT_AUTO}'); auto_commits = count(f'author:{USER}') - total_commits
 
-# Star 时间走 GraphQL：REST 的 stargazers 接口不让 Actions 自带的令牌读别人的仓库（403 Resource not accessible by integration）
-star_days, after = collections.Counter(), ''
-while True:
-    sg = gql(f'{{repository(owner:"Gridea-Pro",name:"gridea-pro"){{stargazers(first:100{after}){{pageInfo{{hasNextPage endCursor}} edges{{starredAt}}}}}}}}')['repository']['stargazers']
-    star_days.update(e['starredAt'][:10] for e in sg['edges'])
-    if not sg['pageInfo']['hasNextPage']: break
-    after = f',after:"{sg["pageInfo"]["endCursor"]}"'
-run, curve = 0, []
-for d in sorted(star_days):
-    run += star_days[d]; curve.append([d, run])
+# Gridea Pro 的 Star 曲线（每天的累计数）。每个 Star 的时间 Actions 自带的令牌读不到（REST、GraphQL 都返回 Resource not accessible by integration），
+# 所以在上次的曲线上按天增量更新：今天的累计数取仓库当前的 Star 总数，和曲线末尾不同就记一个点。
+# 曲线不存在时（首次）在本机用个人令牌逐个读 Star 时间重建：删掉 github.json 里的 gridea_stars 再运行。
+OUT = os.path.join(D, 'github.json')
+prev = json.load(open(OUT, encoding='utf-8')).get('gridea_stars') if os.path.exists(OUT) else None
+if prev:
+    curve = [p for p in prev if p[0] < today.isoformat()]
+    now = org['Gridea-Pro/gridea-pro']['stargazers_count']
+    if not curve or curve[-1][1] != now: curve.append([today.isoformat(), now])
+else:
+    stars = gh('repos/Gridea-Pro/gridea-pro/stargazers?per_page=100', '-H', 'Accept: application/vnd.github.star+json', paginate=True)
+    star_days = collections.Counter(x['starred_at'][:10] for x in stars)
+    run, curve = 0, []
+    for d in sorted(star_days):
+        run += star_days[d]; curve.append([d, run])
 
 out = {
     'updated': today.isoformat(), 'login': USER, 'joined': joined.isoformat(), 'followers': user['followers'],
@@ -105,6 +110,6 @@ out = {
     'punch': punch, 'punch_sample': len(commits), 'commits_total': total_commits, 'auto_commits': auto_commits, 'ai_commits': ai,
     'gridea_stars': curve, 'projects': projects,
 }
-json.dump(out, open(os.path.join(D, 'github.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+json.dump(out, open(OUT, 'w'), ensure_ascii=False, separators=(',', ':'))
 print({k: v for k, v in out.items() if k not in ('calendar', 'punch', 'gridea_stars', 'languages')})
 print(out['commit_langs'][:8], len(curve))
