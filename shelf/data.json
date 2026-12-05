@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-04T17:45:05+08:00",
+ "updated_at": "2026-12-05T09:49:54+08:00",
  "source": "https://www.douban.com/people/162368243/",
  "items": [
   {
@@ -79,8 +79,8 @@
    "pages": [
     216
    ],
-   "binding": "平装",
-   "height_cm": 19.0
+   "height_cm": 19.0,
+   "binding": "平装"
   },
   {
    "id": "33440205",
@@ -433,7 +433,7 @@
    "my_rating": 3,
    "my_comment": "",
    "my_tags": [],
-   "douban_rating": 7.3,
+   "douban_rating": 7.4,
    "url": "https://book.douban.com/subject/35117072/",
    "cover": "covers/book-35117072.webp",
    "cover_w": 1080,
@@ -2948,7 +2948,7 @@
    "my_rating": 3,
    "my_comment": "",
    "my_tags": [],
-   "douban_rating": 3.2,
+   "douban_rating": 3.3,
    "url": "https://movie.douban.com/subject/35516432/",
    "cover": "covers/movie-35516432.webp",
    "cover_w": 540,
