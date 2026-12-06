@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-05T09:49:54+08:00",
+ "updated_at": "2026-12-06T09:00:34+08:00",
  "source": "https://www.douban.com/people/162368243/",
  "items": [
   {
@@ -160,7 +160,8 @@
    "pages": [
     302
    ],
-   "binding": "平装"
+   "binding": "平装",
+   "height_cm": 21.0
   },
   {
    "id": "38929993",
@@ -1487,7 +1488,7 @@
    "my_rating": 4,
    "my_comment": "",
    "my_tags": [],
-   "douban_rating": 5.3,
+   "douban_rating": 5.4,
    "url": "https://movie.douban.com/subject/36975801/",
    "cover": "covers/movie-36975801.webp",
    "cover_w": 540,
