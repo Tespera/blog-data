@@ -1,4 +1,4 @@
-"""足迹：python3 trips/scripts/trips.py <足迹 App 导出的 CSV>（换了新导出时手动跑一次，再提交 trips/ 下的两个文件）
+"""足迹：python3 trips/scripts/trips.py <足迹 App 导出的 CSV>（仅在本机启用自动备份时同步公开的两个文件）
 1. 每个定位点按市级行政区边界（DataV，首次运行自动下载到 ~/.cache/blog-data/geo/）归到城市；直辖市、香港、澳门各算一座。
 2. 相邻两点在同一城市时，间隔（封顶 6 小时）计为停留；累计停留满 2 小时算“去过”，不满算“途经”（高铁、开车路过）。
 3. 输出 trips/trips.json —— 公开用的简略数据：只有城市名、去过几天、首次 / 最近年月、市政府所在地坐标；
@@ -169,3 +169,9 @@ route = frame(f'<path class="tm-prov" d="{prov_main}"/><path class="tm-glow" d="
               + dots([c for c in cities if c['kind'] == 'pass'], lambda c: .9, 'tm-pin-pass') + dots(stay, lambda c: 1.3, 'tm-dot'), 'tm--route')
 open(os.path.join(D, 'map.svg'), 'w').write(route)
 print('segs', len(segs), 'map', round(len(route) / 1024), 'KB')
+
+# 仅在拥有者明确启用的检出目录备份。CSV 始终留在本机。
+if "--local-only" not in sys.argv and os.path.isdir(os.path.join(D, "..", ".git")):
+    enabled = subprocess.check_output(["git", "-C", D, "config", "--local", "--default", "false", "--get", "blogdata.syncTrips"], text=True)
+    if enabled.strip() == "true":
+        subprocess.run([sys.executable, "-B", os.path.join(D, "..", "scripts", "publish_local.py"), "trips"], check=True)

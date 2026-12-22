@@ -22,3 +22,11 @@ python3 ai/scripts/tokens.py                       # 只能在作者本机
 python3 trips/scripts/trips.py <足迹 App 导出的 CSV>
 gh workflow run shelf.yml                          # 让 Actions 立即同步一次
 ```
+
+## 同步与备份
+
+GitHub main 保留历史版本。由 GitHub 定时生成的书影、GitHub 统计和本机生成的 AI 账单、足迹都进入同一条同步流程。独立的数据镜像只接收公开汇总和清单引用的封面。评论备份、原始足迹和对话记录不参与分发。
+
+本机开启 `git config --local blogdata.syncTrips true` 后，成功生成足迹时会同步提交地图及汇总。仅本地预览时，在 CSV 文件名后加 `--local-only`。AI 账单继续由本机每天运行。备份工具检查目标、分支与暂存区，只提交指定文件。遇到分叉或未推送提交会停下，保留本地数据供检查。
+
+镜像由发布机定时检查 main，按公开文件校验清单跳过重复上传。可用 `python3 scripts/export_public.py . <仓库外的新目录>` 复核导出，再运行 `python3 scripts/check_mirror.py <导出目录> <镜像地址>` 对照线上文件。已安装同步任务的 Mac 可设置 `git config --local blogdata.mirror true`，让本机提交后立即唤醒任务。

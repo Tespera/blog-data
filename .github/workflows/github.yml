@@ -22,8 +22,10 @@ jobs:
         run: |
           git add github/github.json
           if git diff --staged --quiet; then exit 0; fi
+          python3 "$GITHUB_WORKSPACE/scripts/export_public.py" "$GITHUB_WORKSPACE" "$RUNNER_TEMP/validated"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "github: 更新 GitHub 数据"
           git pull --rebase
+          git log -1 --oneline
           git push

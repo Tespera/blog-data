@@ -5,10 +5,5 @@
 set -euo pipefail
 cd "${0:A:h}/../.."
 PY="${PYTHON:-python3}"
-git pull --rebase --quiet
 "$PY" ai/scripts/tokens.py > /dev/null
-git add ai/tokens.json
-git diff --cached --quiet && { echo "$(date '+%F %T') 无变化"; exit 0; }
-git commit --quiet -m "ai: 更新 AI 账单"
-git push --quiet
-echo "$(date '+%F %T') 已推送"
+"$PY" -B scripts/publish_local.py ai
