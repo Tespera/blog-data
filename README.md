@@ -8,7 +8,7 @@
 |---|---|---|---|
 | [`shelf/`](shelf/) | 豆瓣书影记录与封面 | [书影](https://are.ink/shelf/) | GitHub Actions 每天 03:17（北京时间） |
 | [`github/`](github/) | GitHub 贡献、语言、提交时间、Star 等汇总 | [关于 · GitHub、项目](https://are.ink/about/) | GitHub Actions 每天 03:47 |
-| [`ai/`](ai/) | Claude Code 用量汇总（AI 账单） | [关于 · AI 账单](https://are.ink/about/) | 作者本机每天一次（对话记录只在本机） |
+| [`ai/`](ai/) | Claude Code 与 Codex 用量汇总（AI 账单） | [关于 · AI 账单](https://are.ink/about/) | 作者本机每天一次（对话记录只在本机） |
 | [`trips/`](trips/) | 去过的城市与地面轨迹地图 | [关于 · 足迹](https://are.ink/about/) | 导出新的足迹记录时手动运行 |
 
 所有文件都只含汇总后的数字，不含原始记录：AI 账单没有对话内容；足迹没有原始定位点和时刻，常住城市里的轨迹不画，其余轨迹坐标取到约 1 公里。

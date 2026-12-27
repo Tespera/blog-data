@@ -1,13 +1,12 @@
-"""AI 账单：python3 ai/scripts/tokens.py → ai/tokens.json（只含汇总数字）
-数据源：~/.claude/projects/**/*.jsonl —— Claude Code 每条回复都记着用量（输入、输出、缓存写入 5 分钟 / 1 小时、缓存读取）。
-为什么不用 ~/.claude/stats-cache.json：它只在运行 /stats 时才更新（会停在某一天），每天只有“总 token 数”、
-不分输入 / 输出 / 缓存，算不出费用（缓存读取比输入便宜 10–40 倍，混在一起会差出数量级）。
-费用按 Anthropic 官方 API 价目折算（订阅制实际不按这个付费，页面上写“折合 API 价”）。
-同一条回复在流式写入时会记多行，按 message.id + requestId 去重（和 ccusage 一致）。
-对话记录只在本机，所以由本机 launchd 每天跑 ai/bin/AI Bill Sync：生成后推到本仓库，关于页读取。"""
-import json, glob, os, collections, datetime as dt
+"""从本机 Claude Code 与 Codex 会话提取用量，只输出按日、月、模型汇总的数字。"""
+import collections
+import datetime as dt
+import json
+import os
+from pathlib import Path
+import re
+import tempfile
 
-HERE = os.path.dirname(os.path.abspath(__file__)); D = os.path.join(HERE, '..')
 TZ = dt.timezone(dt.timedelta(hours=8))
 # 每百万 token 美元：输入、输出、缓存读取（缓存写入 = 输入 × 1.25（5 分钟）/ × 2（1 小时））
 PRICE = {
@@ -18,59 +17,195 @@ PRICE = {
     'claude-sonnet-4': (3, 15, .3), 'claude-haiku-5-5': (.1, .5, .01), 'claude-haiku-4-5': (1, 5, .1),
 }
 NAME = {'fable': 'Fable', 'opus': 'Opus', 'sonnet': 'Sonnet', 'haiku': 'Haiku'}
+
+
 def price(model):
     m = model.split('[')[0]
-    while m and m not in PRICE: m = m.rsplit('-', 1)[0] if '-' in m else ''   # 去掉日期后缀
+    m = re.sub(r"-[0-9]{8}$", "", m)
     return PRICE.get(m), m
+
+
 def pretty(m):  # claude-opus-5-5 → Opus 5.5
-    p = m.replace('claude-', '').split('-'); return NAME.get(p[0], p[0]) + ' ' + '.'.join(p[1:])
+    parts = m.removeprefix('claude-').split('-')
+    return NAME.get(parts[0], parts[0]) + ' ' + '.'.join(parts[1:])
 
-seen = set(); unknown = collections.Counter()
-day = collections.defaultdict(lambda: collections.Counter())          # 日期 → 指标
-model_day = collections.defaultdict(lambda: collections.Counter())    # 日期 → 模型 → 费用
-model_tot = collections.defaultdict(lambda: collections.Counter())
-sessions_day = collections.defaultdict(set)
-for f in glob.glob(os.path.expanduser('~/.claude/projects/**/*.jsonl'), recursive=True):
-    with open(f, errors='ignore') as fh:
-        for line in fh:
-            if '"usage"' not in line or '"assistant"' not in line: continue
-            try: d = json.loads(line)
-            except ValueError: continue
-            msg = d.get('message') or {}; u = msg.get('usage'); model = msg.get('model', '')
-            if not u or not model or model.startswith('<'): continue
-            key = (msg.get('id'), d.get('requestId'))
-            if key in seen: continue
-            seen.add(key)
-            p, m = price(model)
-            if not p: unknown[model] += 1; continue
-            cc = u.get('cache_creation') or {}
-            w5 = cc.get('ephemeral_5m_input_tokens', u.get('cache_creation_input_tokens', 0) if not cc else 0); w1 = cc.get('ephemeral_1h_input_tokens', 0)
-            inp, out, rd = u.get('input_tokens', 0), u.get('output_tokens', 0), u.get('cache_read_input_tokens', 0)
-            cost = (inp * p[0] + out * p[1] + rd * p[2] + w5 * p[0] * 1.25 + w1 * p[0] * 2) / 1e6
-            t = dt.datetime.fromisoformat(d['timestamp'].replace('Z', '+00:00')).astimezone(TZ); k = t.date().isoformat()
-            c = day[k]; c['input'] += inp; c['output'] += out; c['cache_read'] += rd; c['cache_write'] += w5 + w1; c['cost'] += cost; c['replies'] += 1
-            model_day[k][m] += cost; sessions_day[k].add(d.get('sessionId'))
-            mt = model_tot[m]; mt['cost'] += cost; mt['tokens'] += inp + out + rd + w5 + w1
 
-def tok(c): return c['input'] + c['output'] + c['cache_read'] + c['cache_write']
-months = collections.OrderedDict()
-for k in sorted(day):
-    mo = months.setdefault(k[:7], collections.Counter()); c = day[k]
-    for x in ('input', 'output', 'cache_read', 'cache_write', 'cost', 'replies'): mo[x] += c[x]
-    mo['days'] += 1; mo['sessions'] += len(sessions_day[k])
-    if c['cost'] > mo['top_cost']: mo['top_cost'] = c['cost']; mo['top_day'] = k
-total = collections.Counter()
-for mo in months.values():
-    for x in ('input', 'output', 'cache_read', 'cache_write', 'cost', 'replies', 'days', 'sessions'): total[x] += mo[x]
-top = max(day, key=lambda k: day[k]['cost'])
-out = {
-    'updated': dt.date.today().isoformat(), 'since': min(day), 'basis': 'Anthropic API 官方价目折算',
-    'total': {'cost': round(total['cost'], 2), 'tokens': tok(total), 'output': total['output'], 'cache_read': total['cache_read'],
-              'days': total['days'], 'sessions': total['sessions'], 'replies': total['replies'], 'top_day': top, 'top_cost': round(day[top]['cost'], 2)},
-    'months': [{'month': m, 'cost': round(c['cost'], 2), 'tokens': tok(c), 'output': c['output'], 'days': c['days'], 'sessions': c['sessions'],
-                'top_day': c['top_day'], 'top_cost': round(c['top_cost'], 2)} for m, c in months.items()],
-    'models': [{'model': pretty(m), 'id': m, 'cost': round(c['cost'], 2), 'tokens': c['tokens']} for m, c in sorted(model_tot.items(), key=lambda x: -x[1]['cost'])],
-    'daily': [[k, round(day[k]['cost'], 2), {pretty(m): round(v, 2) for m, v in model_day[k].items() if v >= .01}] for k in sorted(day)],
+# OpenAI Standard 每百万 token 美元，输入、输出、缓存读取。
+# https://developers.openai.com/api/docs/pricing
+CODEX = {
+    "gpt-6.3-astra": (8, 40, .4),
+    "gpt-6.2-sol": (2, 10, .1),
+    "gpt-5.6-sol": (5, 30, .5),
+    "gpt-5.6-terra": (2, 12, .2),
+    "gpt-5.5": (5, 30, .5),
 }
-json.dump(out, open(os.path.join(D, 'tokens.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
-print(out['total']); print([(m['month'], m['cost']) for m in out['months']]); print([(m['model'], m['cost']) for m in out['models']]); print('unknown', unknown.most_common(5))
+
+
+def date_of(event):
+    return dt.datetime.fromisoformat(event["timestamp"]).astimezone(TZ).date().isoformat()
+
+
+def claude_records():
+    seen = set()
+    for path in (Path.home() / ".claude/projects").rglob("*.jsonl"):
+        with path.open(errors="ignore") as stream:
+            for line in stream:
+                if '"usage"' not in line or '"assistant"' not in line:
+                    continue
+                try:
+                    event = json.loads(line)
+                except ValueError:
+                    continue
+                message = event.get("message") or {}
+                usage = message.get("usage")
+                model = message.get("model", "")
+                if not usage or not model.startswith("claude-"):
+                    continue
+                key = (message.get("id"), event.get("requestId"))
+                if key in seen:
+                    continue
+                seen.add(key)
+                rates, name = price(model)
+                if not rates:
+                    name = "其他 Claude 模型"
+                creation = usage.get("cache_creation") or {}
+                short = creation.get("ephemeral_5m_input_tokens", usage.get("cache_creation_input_tokens", 0) if not creation else 0)
+                long = creation.get("ephemeral_1h_input_tokens", 0)
+                inp = usage.get("input_tokens", 0)
+                out = usage.get("output_tokens", 0)
+                cached = usage.get("cache_read_input_tokens", 0)
+                cost = None
+                if rates:
+                    cost = (inp * rates[0] + out * rates[1] + cached * rates[2] +
+                            (short * 1.25 + long * 2) * rates[0]) / 1e6
+                yield date_of(event), event.get("sessionId"), name, inp + out + cached + short + long, out, cached, cost
+
+
+def codex_cost(model, usage):
+    inp = usage["input_tokens"]
+    cached = usage.get("cached_input_tokens", 0)
+    written = usage.get("cache_write_input_tokens", 0)
+    if model not in CODEX or written or cached > inp:
+        # 账单保留完整用量，未知计价规则时只汇总已知费用。
+        return None
+    input_price, output_price, cache_price = CODEX[model]
+    if model.startswith("gpt-6.") and inp > 272000:
+        input_price *= 2
+        output_price *= 1.5
+        cache_price *= 2
+    return ((inp - cached) * input_price + cached * cache_price + usage["output_tokens"] * output_price) / 1e6
+
+
+def codex_records():
+    seen = set()
+    for folder in ("sessions", "archived_sessions"):
+        for path in (Path.home() / ".codex" / folder).rglob("*.jsonl"):
+            session = path.stem
+            model = ""
+            with path.open(errors="ignore") as stream:
+                for line in stream:
+                    if not any(key in line for key in ('"token_count"', '"turn_context"', '"session_meta"')):
+                        continue
+                    try:
+                        event = json.loads(line)
+                    except ValueError:
+                        continue
+                    payload = event.get("payload") or {}
+                    if event.get("type") == "session_meta":
+                        session = payload.get("id") or session
+                    elif event.get("type") == "turn_context":
+                        model = payload.get("model", "")
+                    elif event.get("type") == "event_msg" and payload.get("type") == "token_count":
+                        info = payload.get("info")
+                        if not info:
+                            continue
+                        # 同一累计值会因额度刷新重复出现，归档和活动目录也可能短暂重叠。
+                        key = (session, info["total_token_usage"]["total_tokens"])
+                        if key in seen:
+                            continue
+                        seen.add(key)
+                        usage = info["last_token_usage"]
+                        # 缓存已计入输入，推理已计入输出。使用客户端记录的总量。
+                        yield (date_of(event), session, model if model in CODEX else "其他模型",
+                               usage["total_tokens"], usage["output_tokens"], usage.get("cached_input_tokens", 0),
+                               codex_cost(model, usage))
+
+
+def aggregate(records):
+    daily = collections.defaultdict(collections.Counter)
+    sessions = collections.defaultdict(set)
+    model_day = collections.defaultdict(collections.Counter)
+    models = collections.defaultdict(collections.Counter)
+    for date, session, model, tokens, output, cached, cost in records:
+        if not tokens:
+            continue
+        sessions[date].add(session)
+        for bucket in (daily[date], models[model]):
+            bucket.update(tokens=tokens, output=output, cache_read=cached, replies=1, cost=cost or 0)
+            if cost is None:
+                bucket["unpriced"] += tokens
+        model_day[date][model] += cost or 0
+    return daily, sessions, model_day, models
+
+
+def label(model):
+    return pretty(model) if model.startswith("claude-") else model
+
+
+def summary(values):
+    result = {**values, "cost": round(values["cost"], 2)}
+    if "top_cost" in result:
+        result["top_cost"] = round(result["top_cost"], 2)
+    return result
+
+
+def build():
+    sources = {"Claude Code": aggregate(claude_records()), "Codex": aggregate(codex_records())}
+    dates = sorted(set().union(*(source[0] for source in sources.values())))
+    if not dates:
+        raise ValueError("没有可统计的用量")
+    months = collections.defaultdict(collections.Counter)
+    total = collections.Counter()
+    models = {}
+    daily = []
+    for date in dates:
+        current = collections.Counter()
+        by_model = {}
+        split = {}
+        for name, (days, sessions, costs, _) in sources.items():
+            if date not in days:
+                continue
+            entry = days[date]
+            current.update(entry)
+            current["sessions"] += len(sessions[date])
+            split[name] = {"tokens": entry["tokens"], "cost": round(entry["cost"], 2),
+                           "unpriced": entry["unpriced"]}
+            by_model.update({label(m): round(v, 2) for m, v in costs[date].items() if v >= .01})
+        current["days"] = 1
+        for group in (months[date[:7]], total):
+            group.update(current)
+            if "top_day" not in group or current["cost"] > group["top_cost"]:
+                group["top_cost"] = current["cost"]
+                group["top_day"] = date
+        daily.append([date, round(current["cost"], 2), by_model, split])
+    for _, _, _, entries in sources.values():
+        models.update(entries)
+    return {
+        "updated": dt.datetime.now(TZ).date().isoformat(), "since": dates[0],
+        "basis": "Anthropic API 与 OpenAI Standard API 价目折算",
+        "total": summary(total),
+        "months": [{"month": m, **summary(c)} for m, c in months.items()],
+        "models": [{"model": label(m), "id": m, **summary(c)}
+                   for m, c in sorted(models.items(), key=lambda pair: -pair[1]["cost"])],
+        "daily": daily,
+    }
+
+
+if __name__ == "__main__":
+    result = build()
+    target = Path(__file__).resolve().parents[1] / "tokens.json"
+    with tempfile.TemporaryDirectory(dir=target.parent) as temp:
+        output = Path(temp) / target.name
+        output.write_text(json.dumps(result, ensure_ascii=False, separators=(",", ":")))
+        os.replace(output, target)
+    print(result["total"])
