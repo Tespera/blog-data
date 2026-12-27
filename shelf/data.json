@@ -1,7 +1,34 @@
 {
- "updated_at": "2026-12-27T06:48:24+08:00",
+ "updated_at": "2026-12-28T06:53:34+08:00",
  "source": "https://www.douban.com/people/162368243/",
  "items": [
+  {
+   "id": "36221918",
+   "source": "douban",
+   "kind": "book",
+   "status": "doing",
+   "title": "胡思乱想消除指南",
+   "year": null,
+   "meta": "[澳] 萨拉·埃德尔曼 Sarah Edelman / 2023 / 中国友谊出版公司",
+   "genres": [],
+   "marked_at": "2026-12-28",
+   "my_rating": 3,
+   "my_comment": "",
+   "my_tags": [],
+   "douban_rating": 8.1,
+   "url": "https://book.douban.com/subject/36221918/",
+   "cover": "covers/book-36221918.webp",
+   "cover_w": 650,
+   "cover_h": 906,
+   "spine": "#b3ce95",
+   "ink": "#1d1d1f",
+   "isbn": "9787505755185",
+   "pages": [
+    402
+   ],
+   "height_cm": 23.0,
+   "binding": "平装"
+  },
   {
    "id": "37144359",
    "source": "douban",
@@ -28,33 +55,6 @@
    ],
    "height_cm": 21.0,
    "binding": "精装"
-  },
-  {
-   "id": "36221918",
-   "source": "douban",
-   "kind": "book",
-   "status": "wish",
-   "title": "胡思乱想消除指南",
-   "year": null,
-   "meta": "[澳] 萨拉·埃德尔曼 Sarah Edelman / 2023 / 中国友谊出版公司",
-   "genres": [],
-   "marked_at": "2026-12-03",
-   "my_rating": 0,
-   "my_comment": "",
-   "my_tags": [],
-   "douban_rating": 8.1,
-   "url": "https://book.douban.com/subject/36221918/",
-   "cover": "covers/book-36221918.webp",
-   "cover_w": 650,
-   "cover_h": 906,
-   "spine": "#b3ce95",
-   "ink": "#1d1d1f",
-   "isbn": "9787505755185",
-   "pages": [
-    402
-   ],
-   "height_cm": 23.0,
-   "binding": "平装"
   },
   {
    "id": "36104107",
@@ -2676,7 +2676,7 @@
    "my_rating": 1,
    "my_comment": "",
    "my_tags": [],
-   "douban_rating": 3.8,
+   "douban_rating": 3.7,
    "url": "https://movie.douban.com/subject/36530312/",
    "cover": "covers/movie-36530312.webp",
    "cover_w": 540,
