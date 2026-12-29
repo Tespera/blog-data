@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-28T06:53:34+08:00",
+ "updated_at": "2026-12-29T10:25:17+08:00",
  "source": "https://www.douban.com/people/162368243/",
  "items": [
   {
@@ -177,7 +177,7 @@
    "my_rating": 0,
    "my_comment": "",
    "my_tags": [],
-   "douban_rating": 8.6,
+   "douban_rating": 8.5,
    "url": "https://book.douban.com/subject/38929993/",
    "cover": "covers/book-38929993.webp",
    "cover_w": 1080,
@@ -2742,7 +2742,7 @@
    "my_rating": 4,
    "my_comment": "",
    "my_tags": [],
-   "douban_rating": 6.8,
+   "douban_rating": 6.9,
    "url": "https://movie.douban.com/subject/35267224/",
    "cover": "covers/movie-35267224.webp",
    "cover_w": 540,
